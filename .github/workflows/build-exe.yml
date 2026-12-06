@@ -1,0 +1,33 @@
+name: Build MiniCut exe
+
+on:
+  workflow_dispatch:   # bấm tay: tab Actions -> Build MiniCut exe -> Run workflow
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tải FFmpeg
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip -OutFile ff.zip
+          Expand-Archive ff.zip ff
+          Copy-Item ff\*\bin\ffmpeg.exe .
+          Copy-Item ff\*\bin\ffprobe.exe .
+
+      - name: Build exe
+        shell: pwsh
+        run: |
+          pip install PySide6 pyinstaller
+          pyinstaller --noconfirm --onefile --windowed --name MiniCut --add-binary "ffmpeg.exe;." --add-binary "ffprobe.exe;." minicut.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiniCut-windows
+          path: dist/MiniCut.exe
